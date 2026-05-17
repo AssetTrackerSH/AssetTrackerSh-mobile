@@ -73,6 +73,7 @@ class _HomeShellState extends State<HomeShell> {
       body = AssetDetailScreen(
         asset: _openAsset!,
         onBack: () => setState(() => _openAsset = null),
+        onPortfolioChanged: _refreshPortfolio,
         privacy: _privacy,
       );
     } else {
@@ -152,6 +153,7 @@ class _AddAssetSheet extends StatefulWidget {
 class _AddAssetSheetState extends State<_AddAssetSheet> {
   final _api = ApiClient();
   final _amountController = TextEditingController();
+  final _buyPriceController = TextEditingController();
   late Future<List<AssetItem>> _assetsFuture;
   AssetItem? _selected;
   bool _saving = false;
@@ -166,18 +168,20 @@ class _AddAssetSheetState extends State<_AddAssetSheet> {
   @override
   void dispose() {
     _amountController.dispose();
+    _buyPriceController.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     final amount = double.tryParse(_amountController.text.replaceAll(',', '.'));
-    if (_selected == null || amount == null || amount <= 0) {
-      setState(() => _error = 'Lütfen varlık seçin ve geçerli bir miktar girin.');
+    final buyPrice = double.tryParse(_buyPriceController.text.replaceAll(',', '.'));
+    if (_selected == null || amount == null || amount <= 0 || buyPrice == null || buyPrice <= 0) {
+      setState(() => _error = 'Lütfen varlık seçin, miktar ve alış fiyatı girin.');
       return;
     }
     setState(() { _saving = true; _error = null; });
     try {
-      await _api.addAsset(assetId: _selected!.id, amount: amount);
+      await _api.addAsset(assetId: _selected!.id, amount: amount, buyPrice: buyPrice);
       if (mounted) Navigator.of(context).pop(true);
     } catch (e) {
       setState(() { _saving = false; _error = 'Eklenemedi: $e'; });
@@ -261,28 +265,20 @@ class _AddAssetSheetState extends State<_AddAssetSheet> {
 
         const SizedBox(height: 16),
 
-        // Miktar girişi
-        const Text('Miktar', style: TextStyle(fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w500, color: AppTokens.textDim)),
-        const SizedBox(height: 8),
-        Container(
-          decoration: BoxDecoration(
-            color: AppTokens.surface2,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppTokens.border),
-          ),
-          child: TextField(
-            controller: _amountController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: const TextStyle(color: AppTokens.text, fontSize: 14),
-            cursorColor: AppTokens.accent,
-            decoration: const InputDecoration(
-              hintText: '0.00',
-              hintStyle: TextStyle(color: AppTokens.textDim),
-              border: InputBorder.none,
-              contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            ),
-          ),
-        ),
+        // Miktar + Alış Fiyatı yan yana
+        Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Miktar', style: TextStyle(fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w500, color: AppTokens.textDim)),
+            const SizedBox(height: 8),
+            _NumberInput(controller: _amountController, hint: '0.00'),
+          ])),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Alış Fiyatı (₺)', style: TextStyle(fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w500, color: AppTokens.textDim)),
+            const SizedBox(height: 8),
+            _NumberInput(controller: _buyPriceController, hint: '0.00'),
+          ])),
+        ]),
 
         if (_error != null) ...[
           const SizedBox(height: 10),
@@ -311,6 +307,33 @@ class _AddAssetSheetState extends State<_AddAssetSheet> {
       ]),
     );
   }
+}
+
+class _NumberInput extends StatelessWidget {
+  final TextEditingController controller;
+  final String hint;
+  const _NumberInput({required this.controller, required this.hint});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: AppTokens.surface2,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: AppTokens.border),
+    ),
+    child: TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      style: const TextStyle(color: AppTokens.text, fontSize: 14),
+      cursorColor: AppTokens.accent,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: AppTokens.textDim),
+        border: InputBorder.none,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      ),
+    ),
+  );
 }
 
 class _Dot extends StatelessWidget {

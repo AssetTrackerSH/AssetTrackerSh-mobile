@@ -28,8 +28,12 @@ class PortfolioItem {
   final String name;
   final AssetType type;
   final double amount;
+  final double buyPrice;
   final double currentPrice;
+  final double costBasis;
   final double totalValue;
+  final double profitLoss;
+  final double profitLossPercent;
 
   const PortfolioItem({
     required this.id,
@@ -38,8 +42,12 @@ class PortfolioItem {
     required this.name,
     required this.type,
     required this.amount,
+    required this.buyPrice,
     required this.currentPrice,
+    required this.costBasis,
     required this.totalValue,
+    required this.profitLoss,
+    required this.profitLossPercent,
   });
 
   factory PortfolioItem.fromJson(Map<String, dynamic> json) => PortfolioItem(
@@ -49,8 +57,33 @@ class PortfolioItem {
         name: json['name'] as String,
         type: AssetType.values[(json['type'] as num).toInt()],
         amount: (json['amount'] as num).toDouble(),
+        buyPrice: (json['buyPrice'] as num).toDouble(),
         currentPrice: (json['currentPrice'] as num).toDouble(),
+        costBasis: (json['costBasis'] as num).toDouble(),
         totalValue: (json['totalValue'] as num).toDouble(),
+        profitLoss: (json['profitLoss'] as num).toDouble(),
+        profitLossPercent: (json['profitLossPercent'] as num).toDouble(),
+      );
+}
+
+class PortfolioSummary {
+  final double totalValue;
+  final double totalCostBasis;
+  final double netProfitLoss;
+  final double returnPercent;
+
+  const PortfolioSummary({
+    required this.totalValue,
+    required this.totalCostBasis,
+    required this.netProfitLoss,
+    required this.returnPercent,
+  });
+
+  factory PortfolioSummary.fromJson(Map<String, dynamic> json) => PortfolioSummary(
+        totalValue: (json['totalValue'] as num).toDouble(),
+        totalCostBasis: (json['totalCostBasis'] as num).toDouble(),
+        netProfitLoss: (json['netProfitLoss'] as num).toDouble(),
+        returnPercent: (json['returnPercent'] as num).toDouble(),
       );
 }
 

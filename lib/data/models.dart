@@ -2,15 +2,17 @@ import 'package:intl/intl.dart';
 
 class Holding {
   final String id, symbol, name, klass, sub, platform;
+  final String portfolioItemId;
   final double qty, price, value, costAvg, change1d, change1y;
   const Holding({
     required this.id, required this.symbol, required this.name,
     required this.klass, required this.sub, required this.platform,
+    required this.portfolioItemId,
     required this.qty, required this.price, required this.value,
     required this.costAvg, required this.change1d, required this.change1y,
   });
   double get gain => value - qty * costAvg;
-  double get gainPct => (gain / (qty * costAvg)) * 100;
+  double get gainPct => costAvg == 0 ? 0 : (gain / (qty * costAvg)) * 100;
 }
 
 class Allocation {

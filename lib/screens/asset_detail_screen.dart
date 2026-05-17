@@ -4,12 +4,14 @@ import '../data/models.dart';
 import '../widgets/primitives.dart';
 import '../widgets/line_chart.dart';
 import '../widgets/holding_row.dart';
+import '../services/api_client.dart';
 
 class AssetDetailScreen extends StatefulWidget {
   final Holding asset;
   final VoidCallback onBack;
+  final VoidCallback onPortfolioChanged;
   final bool privacy;
-  const AssetDetailScreen({super.key, required this.asset, required this.onBack, required this.privacy});
+  const AssetDetailScreen({super.key, required this.asset, required this.onBack, required this.onPortfolioChanged, required this.privacy});
 
   @override
   State<AssetDetailScreen> createState() => _AssetDetailScreenState();
@@ -98,6 +100,9 @@ class _AssetDetailScreenState extends State<AssetDetailScreen> {
           _DetailRow(label: 'Ortalama Maliyet',
             value: widget.privacy ? Fmt.mask(Fmt.tryStr(h.costAvg, decimals: 2)) : Fmt.tryStr(h.costAvg, decimals: 2),
           ),
+          _DetailRow(label: 'Toplam Maliyet',
+            value: widget.privacy ? Fmt.mask(Fmt.tryStr(h.qty * h.costAvg)) : Fmt.tryStr(h.qty * h.costAvg),
+          ),
           _DetailRow(label: 'Güncel Fiyat',
             value: widget.privacy ? Fmt.mask(Fmt.tryStr(h.price, decimals: 2)) : Fmt.tryStr(h.price, decimals: 2),
           ),
@@ -107,6 +112,42 @@ class _AssetDetailScreenState extends State<AssetDetailScreen> {
           ),
           _DetailRow(label: 'Bağlı Platform', value: platformName, isLast: true),
         ])),
+        const SizedBox(height: 12),
+        Row(children: [
+          Expanded(child: _ActionButton(
+            label: 'Alım Yap',
+            color: AppTokens.accent,
+            onTap: () async {
+              final bought = await showModalBottomSheet<bool>(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (_) => _BuyMoreSheet(holding: h),
+              );
+              if (bought == true) {
+                widget.onPortfolioChanged();
+                widget.onBack();
+              }
+            },
+          )),
+          const SizedBox(width: 10),
+          Expanded(child: _ActionButton(
+            label: 'Sat',
+            color: AppTokens.danger,
+            onTap: () async {
+              final sold = await showModalBottomSheet<bool>(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: Colors.transparent,
+                builder: (_) => _SellSheet(holding: h),
+              );
+              if (sold == true) {
+                widget.onPortfolioChanged();
+                widget.onBack();
+              }
+            },
+          )),
+        ]),
 
         const SizedBox(height: 28),
         const SSectionLabel(label: 'Notlarım'),
@@ -148,6 +189,279 @@ class _AssetDetailScreenState extends State<AssetDetailScreen> {
     'cash'   => 'Kasada saklanıyor. Acil fon yedeği — satılmayacak.',
     _        => 'Uzun vadeli temettü stratejisi. Hedef tutma süresi: 10+ yıl.',
   };
+}
+
+class _ActionButton extends StatelessWidget {
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+  const _ActionButton({required this.label, required this.color, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: onTap,
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 15),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.3)),
+      ),
+      alignment: Alignment.center,
+      child: Text(label, style: TextStyle(
+        color: color, fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: -0.2,
+      )),
+    ),
+  );
+}
+
+class _BuyMoreSheet extends StatefulWidget {
+  final Holding holding;
+  const _BuyMoreSheet({required this.holding});
+
+  @override
+  State<_BuyMoreSheet> createState() => _BuyMoreSheetState();
+}
+
+class _BuyMoreSheetState extends State<_BuyMoreSheet> {
+  final _api = ApiClient();
+  final _amountController = TextEditingController();
+  final _buyPriceController = TextEditingController();
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _buyPriceController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final amount = double.tryParse(_amountController.text.replaceAll(',', '.'));
+    final buyPrice = _buyPriceController.text.trim().isEmpty
+        ? null
+        : double.tryParse(_buyPriceController.text.replaceAll(',', '.'));
+    if (amount == null || amount <= 0) {
+      setState(() => _error = 'Geçerli bir miktar girin.');
+      return;
+    }
+    setState(() { _saving = true; _error = null; });
+    try {
+      await _api.buyMore(portfolioItemId: widget.holding.portfolioItemId, amount: amount, buyPrice: buyPrice);
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      setState(() { _saving = false; _error = 'Alım yapılamadı: $e'; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    final h = widget.holding;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottom),
+      decoration: BoxDecoration(
+        color: AppTokens.surface,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: AppTokens.borderStrong),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Center(child: Container(
+          width: 36, height: 4,
+          decoration: BoxDecoration(color: AppTokens.border, borderRadius: BorderRadius.circular(999)),
+        )),
+        const SizedBox(height: 20),
+        Row(children: [
+          SAssetIcon(symbol: h.symbol, klass: h.klass, size: 36),
+          const SizedBox(width: 12),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Alım Yap · ${h.symbol}', style: const TextStyle(
+              color: AppTokens.text, fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: -0.3,
+            )),
+            Text('Mevcut: ${Fmt.num1(h.qty, h.qty < 10 ? 4 : 2)} · Ort. ${Fmt.tryStr(h.costAvg, decimals: 2)}',
+              style: const TextStyle(color: AppTokens.textMute, fontSize: 12)),
+          ]),
+        ]),
+        const SizedBox(height: 20),
+        Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Miktar', style: TextStyle(fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w500, color: AppTokens.textDim)),
+            const SizedBox(height: 8),
+            _SheetInput(controller: _amountController, hint: '0.00'),
+          ])),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Alış Fiyatı (opsiyonel)', style: TextStyle(fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w500, color: AppTokens.textDim)),
+            const SizedBox(height: 8),
+            _SheetInput(controller: _buyPriceController, hint: Fmt.tryStr(h.costAvg, decimals: 2)),
+          ])),
+        ]),
+        if (_error != null) ...[
+          const SizedBox(height: 10),
+          Text(_error!, style: const TextStyle(color: AppTokens.danger, fontSize: 12)),
+        ],
+        const SizedBox(height: 20),
+        GestureDetector(
+          onTap: _saving ? null : _save,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 15),
+            decoration: BoxDecoration(
+              color: _saving ? AppTokens.accentSoft : AppTokens.accent,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            alignment: Alignment.center,
+            child: _saving
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppTokens.bg))
+                : const Text('Alım Yap', style: TextStyle(
+                    color: AppTokens.bg, fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: -0.2,
+                  )),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _SellSheet extends StatefulWidget {
+  final Holding holding;
+  const _SellSheet({required this.holding});
+
+  @override
+  State<_SellSheet> createState() => _SellSheetState();
+}
+
+class _SellSheetState extends State<_SellSheet> {
+  final _api = ApiClient();
+  final _amountController = TextEditingController();
+  final _sellPriceController = TextEditingController();
+  bool _saving = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    _sellPriceController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    final amount = double.tryParse(_amountController.text.replaceAll(',', '.'));
+    final sellPrice = _sellPriceController.text.trim().isEmpty
+        ? null
+        : double.tryParse(_sellPriceController.text.replaceAll(',', '.'));
+    if (amount == null || amount <= 0) {
+      setState(() => _error = 'Geçerli bir miktar girin.');
+      return;
+    }
+    if (amount > widget.holding.qty) {
+      setState(() => _error = 'Mevcut miktardan fazla satamazsın (${Fmt.num1(widget.holding.qty, 4)}).');
+      return;
+    }
+    setState(() { _saving = true; _error = null; });
+    try {
+      await _api.sellAsset(portfolioItemId: widget.holding.portfolioItemId, amount: amount, sellPrice: sellPrice);
+      if (mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      setState(() { _saving = false; _error = 'Satış yapılamadı: $e'; });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottom = MediaQuery.of(context).viewInsets.bottom;
+    final h = widget.holding;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + bottom),
+      decoration: BoxDecoration(
+        color: AppTokens.surface,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: AppTokens.borderStrong),
+      ),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Center(child: Container(
+          width: 36, height: 4,
+          decoration: BoxDecoration(color: AppTokens.border, borderRadius: BorderRadius.circular(999)),
+        )),
+        const SizedBox(height: 20),
+        Row(children: [
+          SAssetIcon(symbol: h.symbol, klass: h.klass, size: 36),
+          const SizedBox(width: 12),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Sat · ${h.symbol}', style: const TextStyle(
+              color: AppTokens.text, fontSize: 17, fontWeight: FontWeight.w600, letterSpacing: -0.3,
+            )),
+            Text('Mevcut: ${Fmt.num1(h.qty, h.qty < 10 ? 4 : 2)} · Ort. ${Fmt.tryStr(h.costAvg, decimals: 2)}',
+              style: const TextStyle(color: AppTokens.textMute, fontSize: 12)),
+          ]),
+        ]),
+        const SizedBox(height: 20),
+        Row(children: [
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Satış Miktarı', style: TextStyle(fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w500, color: AppTokens.textDim)),
+            const SizedBox(height: 8),
+            _SheetInput(controller: _amountController, hint: '0.00'),
+          ])),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Satış Fiyatı (opsiyonel)', style: TextStyle(fontSize: 11, letterSpacing: 1.2, fontWeight: FontWeight.w500, color: AppTokens.textDim)),
+            const SizedBox(height: 8),
+            _SheetInput(controller: _sellPriceController, hint: Fmt.tryStr(h.price, decimals: 2)),
+          ])),
+        ]),
+        if (_error != null) ...[
+          const SizedBox(height: 10),
+          Text(_error!, style: const TextStyle(color: AppTokens.danger, fontSize: 12)),
+        ],
+        const SizedBox(height: 20),
+        GestureDetector(
+          onTap: _saving ? null : _save,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 15),
+            decoration: BoxDecoration(
+              color: _saving ? AppTokens.danger.withValues(alpha: 0.12) : AppTokens.danger,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            alignment: Alignment.center,
+            child: _saving
+                ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: AppTokens.bg))
+                : const Text('Sat', style: TextStyle(
+                    color: AppTokens.bg, fontSize: 15, fontWeight: FontWeight.w600, letterSpacing: -0.2,
+                  )),
+          ),
+        ),
+      ]),
+    );
+  }
+}
+
+class _SheetInput extends StatelessWidget {
+  final TextEditingController controller;
+  final String hint;
+  const _SheetInput({required this.controller, required this.hint});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: BoxDecoration(
+      color: AppTokens.surface2,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: AppTokens.border),
+    ),
+    child: TextField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      style: const TextStyle(color: AppTokens.text, fontSize: 14),
+      cursorColor: AppTokens.accent,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: const TextStyle(color: AppTokens.textDim),
+        border: InputBorder.none,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      ),
+    ),
+  );
 }
 
 class _DetailRow extends StatelessWidget {

@@ -38,21 +38,21 @@ const platforms = <Platform>[
 ];
 
 const holdings = <Holding>[
-  Holding(id: 'THYAO', symbol: 'THYAO', name: 'Türk Hava Yolları', klass: 'stocks', sub: 'BIST',   qty: 850,  price: 312.40,   value: 265540, costAvg: 198.20, change1d: 1.84,  change1y: 32.4, platform: 'isyat'),
-  Holding(id: 'ASELS', symbol: 'ASELS', name: 'Aselsan',           klass: 'stocks', sub: 'BIST',   qty: 1200, price: 89.65,    value: 107580, costAvg: 62.10,  change1d: -0.42, change1y: 28.1, platform: 'isyat'),
-  Holding(id: 'SISE',  symbol: 'SISE',  name: 'Şişe Cam',          klass: 'stocks', sub: 'BIST',   qty: 2400, price: 48.92,    value: 117408, costAvg: 39.80,  change1d: 0.81,  change1y: 12.6, platform: 'isyat'),
-  Holding(id: 'AAPL',  symbol: 'AAPL',  name: 'Apple Inc.',        klass: 'stocks', sub: 'NASDAQ', qty: 42,   price: 7892.10,  value: 331468, costAvg: 4210,   change1d: 0.22,  change1y: 22.4, platform: 'midas'),
-  Holding(id: 'NVDA',  symbol: 'NVDA',  name: 'NVIDIA Corp.',      klass: 'stocks', sub: 'NASDAQ', qty: 18,   price: 14820,    value: 266760, costAvg: 6820,   change1d: 2.41,  change1y: 84.2, platform: 'midas'),
-  Holding(id: 'BTC',   symbol: 'BTC',   name: 'Bitcoin',           klass: 'crypto', sub: 'Kripto', qty: 0.412,price: 1124800,  value: 463418, costAvg: 612000, change1d: -1.20, change1y: 48.6, platform: 'binance'),
-  Holding(id: 'ETH',   symbol: 'ETH',   name: 'Ethereum',          klass: 'crypto', sub: 'Kripto', qty: 3.84, price: 32140,    value: 123418, costAvg: 24800,  change1d: -0.80, change1y: 21.4, platform: 'binance'),
-  Holding(id: 'SOL',   symbol: 'SOL',   name: 'Solana',            klass: 'crypto', sub: 'Kripto', qty: 48,   price: 832.10,   value: 39941,  costAvg: 420,    change1d: 3.20,  change1y: 62.1, platform: 'paribu'),
-  Holding(id: 'USD',   symbol: 'USD',   name: 'Amerikan Doları',   klass: 'fx',     sub: 'Döviz',  qty: 6800, price: 42.18,    value: 286824, costAvg: 28.40,  change1d: 0.18,  change1y: 28.4, platform: 'garanti'),
-  Holding(id: 'EUR',   symbol: 'EUR',   name: 'Euro',              klass: 'fx',     sub: 'Döviz',  qty: 4200, price: 45.92,    value: 192864, costAvg: 32.10,  change1d: 0.32,  change1y: 26.8, platform: 'garanti'),
-  Holding(id: 'GBP',   symbol: 'GBP',   name: 'İngiliz Sterlini',  klass: 'fx',     sub: 'Döviz',  qty: 580,  price: 56.62,    value: 32839,  costAvg: 42.80,  change1d: -0.12, change1y: 22.6, platform: 'garanti'),
-  Holding(id: 'XAU',   symbol: 'GRAM',  name: 'Gram Altın',        klass: 'gold',   sub: 'Altın',  qty: 142,  price: 2418.40,  value: 343413, costAvg: 1620,   change1d: 0.42,  change1y: 38.1, platform: 'isyat'),
-  Holding(id: 'XAU2',  symbol: 'ÇEYREK',name: 'Çeyrek Altın',      klass: 'gold',   sub: 'Altın',  qty: 28,   price: 1972.50,  value: 55230,  costAvg: 1340,   change1d: 0.38,  change1y: 37.6, platform: 'manual'),
-  Holding(id: 'CASH_USD', symbol: 'USD', name: 'Fiziki Dolar',     klass: 'cash',   sub: 'Yastık Altı', qty: 3200, price: 42.18,  value: 134976, costAvg: 24.50,  change1d: 0.18, change1y: 28.4, platform: 'manual'),
-  Holding(id: 'CASH_AU',  symbol: 'AU',  name: 'Fiziki Gram Altın',klass: 'cash',   sub: 'Yastık Altı', qty: 38.5, price: 2418.40,value: 93108,  costAvg: 1480,   change1d: 0.42, change1y: 38.1, platform: 'manual'),
+  Holding(id: 'THYAO', portfolioItemId: '', symbol: 'THYAO', name: 'Türk Hava Yolları', klass: 'stocks', sub: 'BIST',   qty: 850,  price: 312.40,   value: 265540, costAvg: 198.20, change1d: 1.84,  change1y: 32.4, platform: 'isyat'),
+  Holding(id: 'ASELS', portfolioItemId: '', symbol: 'ASELS', name: 'Aselsan',           klass: 'stocks', sub: 'BIST',   qty: 1200, price: 89.65,    value: 107580, costAvg: 62.10,  change1d: -0.42, change1y: 28.1, platform: 'isyat'),
+  Holding(id: 'SISE',  portfolioItemId: '', symbol: 'SISE',  name: 'Şişe Cam',          klass: 'stocks', sub: 'BIST',   qty: 2400, price: 48.92,    value: 117408, costAvg: 39.80,  change1d: 0.81,  change1y: 12.6, platform: 'isyat'),
+  Holding(id: 'AAPL',  portfolioItemId: '', symbol: 'AAPL',  name: 'Apple Inc.',        klass: 'stocks', sub: 'NASDAQ', qty: 42,   price: 7892.10,  value: 331468, costAvg: 4210,   change1d: 0.22,  change1y: 22.4, platform: 'midas'),
+  Holding(id: 'NVDA',  portfolioItemId: '', symbol: 'NVDA',  name: 'NVIDIA Corp.',      klass: 'stocks', sub: 'NASDAQ', qty: 18,   price: 14820,    value: 266760, costAvg: 6820,   change1d: 2.41,  change1y: 84.2, platform: 'midas'),
+  Holding(id: 'BTC',   portfolioItemId: '', symbol: 'BTC',   name: 'Bitcoin',           klass: 'crypto', sub: 'Kripto', qty: 0.412,price: 1124800,  value: 463418, costAvg: 612000, change1d: -1.20, change1y: 48.6, platform: 'binance'),
+  Holding(id: 'ETH',   portfolioItemId: '', symbol: 'ETH',   name: 'Ethereum',          klass: 'crypto', sub: 'Kripto', qty: 3.84, price: 32140,    value: 123418, costAvg: 24800,  change1d: -0.80, change1y: 21.4, platform: 'binance'),
+  Holding(id: 'SOL',   portfolioItemId: '', symbol: 'SOL',   name: 'Solana',            klass: 'crypto', sub: 'Kripto', qty: 48,   price: 832.10,   value: 39941,  costAvg: 420,    change1d: 3.20,  change1y: 62.1, platform: 'paribu'),
+  Holding(id: 'USD',   portfolioItemId: '', symbol: 'USD',   name: 'Amerikan Doları',   klass: 'fx',     sub: 'Döviz',  qty: 6800, price: 42.18,    value: 286824, costAvg: 28.40,  change1d: 0.18,  change1y: 28.4, platform: 'garanti'),
+  Holding(id: 'EUR',   portfolioItemId: '', symbol: 'EUR',   name: 'Euro',              klass: 'fx',     sub: 'Döviz',  qty: 4200, price: 45.92,    value: 192864, costAvg: 32.10,  change1d: 0.32,  change1y: 26.8, platform: 'garanti'),
+  Holding(id: 'GBP',   portfolioItemId: '', symbol: 'GBP',   name: 'İngiliz Sterlini',  klass: 'fx',     sub: 'Döviz',  qty: 580,  price: 56.62,    value: 32839,  costAvg: 42.80,  change1d: -0.12, change1y: 22.6, platform: 'garanti'),
+  Holding(id: 'XAU',   portfolioItemId: '', symbol: 'GRAM',  name: 'Gram Altın',        klass: 'gold',   sub: 'Altın',  qty: 142,  price: 2418.40,  value: 343413, costAvg: 1620,   change1d: 0.42,  change1y: 38.1, platform: 'isyat'),
+  Holding(id: 'XAU2',  portfolioItemId: '', symbol: 'ÇEYREK',name: 'Çeyrek Altın',      klass: 'gold',   sub: 'Altın',  qty: 28,   price: 1972.50,  value: 55230,  costAvg: 1340,   change1d: 0.38,  change1y: 37.6, platform: 'manual'),
+  Holding(id: 'CASH_USD', portfolioItemId: '', symbol: 'USD', name: 'Fiziki Dolar',     klass: 'cash',   sub: 'Yastık Altı', qty: 3200, price: 42.18,  value: 134976, costAvg: 24.50,  change1d: 0.18, change1y: 28.4, platform: 'manual'),
+  Holding(id: 'CASH_AU',  portfolioItemId: '', symbol: 'AU',  name: 'Fiziki Gram Altın',klass: 'cash',   sub: 'Yastık Altı', qty: 38.5, price: 2418.40,value: 93108,  costAvg: 1480,   change1d: 0.42, change1y: 38.1, platform: 'manual'),
 ];
 
 const goals = <Goal>[

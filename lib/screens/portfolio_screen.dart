@@ -6,6 +6,7 @@ import '../widgets/primitives.dart';
 import '../widgets/line_chart.dart';
 import '../widgets/holding_row.dart';
 import '../services/api_client.dart';
+import '../data/api_models.dart';
 
 class PortfolioScreen extends StatefulWidget {
   final void Function(Holding) onOpenAsset;
@@ -21,11 +22,13 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
   bool _showAll = false;
   final _apiClient = ApiClient();
   late Future<List<Holding>> _portfolioFuture;
+  late Future<PortfolioSummary> _summaryFuture;
 
   @override
   void initState() {
     super.initState();
     _portfolioFuture = _fetchPortfolio();
+    _summaryFuture = _apiClient.getSummary();
   }
 
   Future<List<Holding>> _fetchPortfolio() async {
@@ -42,6 +45,7 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
     };
     return Holding(
       id: item.symbol,
+      portfolioItemId: item.id,
       symbol: item.symbol,
       name: item.name,
       klass: klass,
@@ -50,7 +54,7 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
       qty: item.amount,
       price: item.currentPrice,
       value: item.totalValue,
-      costAvg: 0.0,
+      costAvg: item.buyPrice,
       change1d: 0.0,
       change1y: 0.0,
     );
@@ -149,7 +153,10 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
             ),
             const SizedBox(height: 28),
 
-            _TrioStats(privacy: widget.privacy),
+            FutureBuilder<PortfolioSummary>(
+              future: _summaryFuture,
+              builder: (context, snap) => _TrioStats(privacy: widget.privacy, summary: snap.data),
+            ),
 
             const SizedBox(height: 28),
             const SSectionLabel(label: 'Varlık Dağılımı', right: '5 sınıf'),
@@ -187,14 +194,21 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
 
 class _TrioStats extends StatelessWidget {
   final bool privacy;
-  const _TrioStats({required this.privacy});
+  final PortfolioSummary? summary;
+  const _TrioStats({required this.privacy, this.summary});
 
   @override
   Widget build(BuildContext context) {
+    final s = summary;
+    final costStr = s == null ? '—' : Fmt.tryStr(s.totalCostBasis, compact: true);
+    final pnlStr  = s == null ? '—' : Fmt.tryStr(s.netProfitLoss, sign: true, compact: true);
+    final retStr  = s == null ? '—' : Fmt.pct(s.returnPercent);
+    final isPnlPos = s != null && s.netProfitLoss >= 0;
+
     final items = [
-      ('YATIRILAN',  '—', false),
-      ('NET KAZANÇ', '—', false),
-      ('İLK YATIRIM','—', false),
+      ('MALİYET',    costStr, false),
+      ('NET KAZANÇ', pnlStr,  s != null),
+      ('GETİRİ %',   retStr,  s != null),
     ];
     return Container(
       decoration: BoxDecoration(
@@ -214,13 +228,19 @@ class _TrioStats extends StatelessWidget {
                   color: AppTokens.textDim,
                 )),
                 const SizedBox(height: 6),
-                Text(privacy ? Fmt.mask(items[i].$2) : items[i].$2,
-                  style: TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.w500,
-                    color: items[i].$3 ? AppTokens.accent : AppTokens.text,
-                    letterSpacing: -0.3,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  )),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(privacy ? Fmt.mask(items[i].$2) : items[i].$2,
+                    style: TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w500,
+                      color: items[i].$3
+                          ? (isPnlPos ? AppTokens.accent : AppTokens.danger)
+                          : AppTokens.text,
+                      letterSpacing: -0.3,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    )),
+                ),
               ]),
             )),
             if (i < items.length - 1) Container(width: 1, height: 56, color: AppTokens.border),
