@@ -5,6 +5,7 @@ import '../widgets/primitives.dart';
 import '../widgets/line_chart.dart';
 import '../widgets/holding_row.dart';
 import '../services/api_client.dart';
+import '../data/api_models.dart';
 
 class AssetDetailScreen extends StatefulWidget {
   final Holding asset;
@@ -164,15 +165,27 @@ class _AssetDetailScreenState extends State<AssetDetailScreen> {
 
         const SizedBox(height: 28),
         const SSectionLabel(label: 'İşlem Geçmişi'),
-        SCard(
-          padding: EdgeInsets.zero,
-          child: const Padding(
-            padding: EdgeInsets.symmetric(vertical: 24),
-            child: Center(
-              child: Text('Henüz işlem yok',
-                style: TextStyle(color: AppTokens.textDim, fontSize: 13)),
-            ),
-          ),
+        FutureBuilder<List<TransactionItem>>(
+          future: ApiClient().getTransactions(h.portfolioItemId),
+          builder: (context, snap) {
+            if (snap.connectionState == ConnectionState.waiting) {
+              return const SCard(child: Center(child: Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppTokens.accent)),
+              )));
+            }
+            final txns = snap.data ?? [];
+            if (txns.isEmpty) {
+              return SCard(padding: EdgeInsets.zero, child: const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: Text('Henüz işlem yok', style: TextStyle(color: AppTokens.textDim, fontSize: 13))),
+              ));
+            }
+            return SCard(padding: EdgeInsets.zero, child: Column(children: [
+              for (var i = 0; i < txns.length; i++)
+                _TransactionRow(txn: txns[i], isLast: i == txns.length - 1),
+            ]));
+          },
         ),
       ]),
     );
@@ -462,6 +475,45 @@ class _SheetInput extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _TransactionRow extends StatelessWidget {
+  final TransactionItem txn;
+  final bool isLast;
+  const _TransactionRow({required this.txn, this.isLast = false});
+
+  @override
+  Widget build(BuildContext context) {
+    final isBuy = txn.type == TransactionType.buy;
+    final color = isBuy ? AppTokens.accent : AppTokens.danger;
+    final label = isBuy ? 'Alım' : 'Satış';
+    final dateStr = '${txn.date.day.toString().padLeft(2, '0')}.${txn.date.month.toString().padLeft(2, '0')}.${txn.date.year}';
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      decoration: BoxDecoration(
+        border: isLast ? null : const Border(bottom: BorderSide(color: AppTokens.border)),
+      ),
+      child: Row(children: [
+        Container(
+          width: 32, height: 32,
+          decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: Icon(isBuy ? Icons.arrow_downward_rounded : Icons.arrow_upward_rounded, color: color, size: 16),
+        ),
+        const SizedBox(width: 12),
+        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('$label · ${Fmt.num1(txn.amount, txn.amount < 10 ? 4 : 2)} ${txn.symbol}',
+            style: const TextStyle(color: AppTokens.text, fontSize: 13, fontWeight: FontWeight.w500)),
+          Text('$dateStr · ${Fmt.tryStr(txn.price, decimals: 2)} birim fiyat',
+            style: const TextStyle(color: AppTokens.textMute, fontSize: 11)),
+        ])),
+        Text(Fmt.tryStr(txn.totalValue),
+          style: TextStyle(color: color, fontSize: 13, fontWeight: FontWeight.w500,
+            fontFeatures: const [FontFeature.tabularFigures()])),
+      ]),
+    );
+  }
 }
 
 class _DetailRow extends StatelessWidget {

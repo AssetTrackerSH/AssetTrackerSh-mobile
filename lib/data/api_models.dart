@@ -66,6 +66,41 @@ class PortfolioItem {
       );
 }
 
+enum TransactionType { buy, sell }
+
+class TransactionItem {
+  final String id;
+  final String symbol;
+  final String name;
+  final TransactionType type;
+  final double amount;
+  final double price;
+  final double totalValue;
+  final DateTime date;
+
+  const TransactionItem({
+    required this.id,
+    required this.symbol,
+    required this.name,
+    required this.type,
+    required this.amount,
+    required this.price,
+    required this.totalValue,
+    required this.date,
+  });
+
+  factory TransactionItem.fromJson(Map<String, dynamic> json) => TransactionItem(
+        id: json['id'] as String,
+        symbol: json['symbol'] as String,
+        name: json['name'] as String,
+        type: (json['type'] as int) == 0 ? TransactionType.buy : TransactionType.sell,
+        amount: (json['amount'] as num).toDouble(),
+        price: (json['price'] as num).toDouble(),
+        totalValue: (json['totalValue'] as num).toDouble(),
+        date: DateTime.parse(json['date'] as String),
+      );
+}
+
 class PortfolioSummary {
   final double totalValue;
   final double totalCostBasis;

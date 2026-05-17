@@ -36,6 +36,14 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
     return items.map(_toHolding).toList();
   }
 
+  Future<void> _onRefresh() async {
+    setState(() {
+      _portfolioFuture = _fetchPortfolio();
+      _summaryFuture = _apiClient.getSummary();
+    });
+    await Future.wait([_portfolioFuture, _summaryFuture]);
+  }
+
   Holding _toHolding(PortfolioItem item) {
     final klass = switch (item.type) {
       AssetType.currency      => 'fx',
@@ -104,7 +112,12 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
         final totalStr = Fmt.tryStr(total);
         final amtStr = Fmt.tryStr(rAmt, sign: true);
 
-        return SingleChildScrollView(
+        return RefreshIndicator(
+          onRefresh: _onRefresh,
+          color: AppTokens.accent,
+          backgroundColor: AppTokens.surface,
+          child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 110),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             // Hero
@@ -186,6 +199,7 @@ class _PortfolioScreenState extends State<PortfolioScreen> {
             const SSectionLabel(label: 'Son İşlemler', right: 'Son 2 hafta'),
             SCard(padding: EdgeInsets.zero, child: const _ActivityList()),
           ]),
+          ),
         );
       },
     );

@@ -8,7 +8,7 @@ class ApiClient {
 
   // TODO: auth eklenince burası TokenStorage'dan okunacak
   static const _devToken =
-      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxYmE0MzU4OC1hNjQ5LTRhZDUtYTllYy0zYzRkZTlkNjkxOTUiLCJlbWFpbCI6InRlc3RAdGVzdC5jb20iLCJ1bmlxdWVfbmFtZSI6InRlc3R1c2VyIiwianRpIjoiMTM5OTM2OWEtNjNhMy00NDUzLTg3OTEtNGJjMDE1ZmRmYWEzIiwiZXhwIjoxNzc5MDUxMjE5LCJpc3MiOiJQb3J0Zm9saW9UcmFja2VyIiwiYXVkIjoiUG9ydGZvbGlvVHJhY2tlckFwcCJ9.lzSZk25nHndGNaE2sJwsh9YcpRD1B8xMx4GldSpkgGo';
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxYmE0MzU4OC1hNjQ5LTRhZDUtYTllYy0zYzRkZTlkNjkxOTUiLCJlbWFpbCI6InRlc3RAdGVzdC5jb20iLCJ1bmlxdWVfbmFtZSI6InRlc3R1c2VyIiwianRpIjoiNTI0MzFjMDMtZTNlMC00MTExLWEwYjktNzg2MzdhODg1N2M2IiwiZXhwIjoxNzc5MDU2MDEwLCJpc3MiOiJQb3J0Zm9saW9UcmFja2VyIiwiYXVkIjoiUG9ydGZvbGlvVHJhY2tlckFwcCJ9.bM53yETUjfScPRy2z1QFkctaWykZZfhqEvaTULnnGRA';
 
   final http.Client _client;
 
@@ -91,6 +91,17 @@ class ApiClient {
       return PortfolioSummary.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
     }
     throw Exception('Özet alınamadı. HTTP ${response.statusCode}');
+  }
+
+  Future<List<TransactionItem>> getTransactions(String portfolioItemId) async {
+    final uri = Uri.parse('$baseUrl/api/portfolio/assets/$portfolioItemId/transactions');
+    final response = await _client.get(uri, headers: _authHeaders);
+
+    if (response.statusCode == 200) {
+      final list = jsonDecode(response.body) as List;
+      return list.map((e) => TransactionItem.fromJson(e as Map<String, dynamic>)).toList();
+    }
+    throw Exception('İşlem geçmişi alınamadı. HTTP ${response.statusCode}');
   }
 
   Future<Map<String, dynamic>> sellAsset({required String portfolioItemId, required double amount, double? sellPrice}) async {
